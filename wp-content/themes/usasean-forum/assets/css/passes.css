@@ -193,8 +193,10 @@
     list-style: none;
     margin: 0;
     padding: 0;
-    display: grid;
-    gap: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
 }
 
 .passes-tier {
@@ -207,6 +209,9 @@
     transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
     background: #fff;
     position: relative;
+    width: 100%;
+    box-sizing: border-box;
+    flex-shrink: 0;
 }
 .passes-tier:hover {
     border-color: rgba(231, 83, 52, 0.5);
@@ -223,6 +228,7 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
+    min-width: 0;
 }
 .passes-tier__name {
     font-family: var(--font-body);
@@ -230,6 +236,7 @@
     font-weight: 600;
     color: var(--color-indigo);
     letter-spacing: 0.01em;
+    overflow-wrap: break-word;
 }
 .passes-tier__desc {
     font-size: 13px;
@@ -238,12 +245,10 @@
 }
 
 .passes-tier__price {
-    align-self: center;
     font-family: var(--font-display);
     font-size: 24px;
     font-weight: 500;
     color: var(--color-indigo);
-    margin-left: 24px;
     white-space: nowrap;
 }
 
@@ -629,7 +634,7 @@
     .passes-shell { margin-top: 24px; }
     .passes-card { padding: 22px 18px; }
     .passes-tier { padding: 16px; }
-    .passes-tier__price { font-size: 18px; margin-left: 14px; }
+    .passes-tier__price { font-size: 18px; margin-left: 0; }
     .passes-stepper__label { display: none; }
     .passes-stepper__item::after { margin: 0 8px; }
 }
@@ -836,9 +841,9 @@
 /* Tier card: name + price on one row */
 .passes-tier__head {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
 }
 
 /* USD suffix next to price */
