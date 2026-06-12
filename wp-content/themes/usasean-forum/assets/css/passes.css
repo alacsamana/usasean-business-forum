@@ -1,0 +1,1135 @@
+/* /passes/ — 3-step on-site registration flow.
+   Shared by page-passes.php (step 1), page-passes-attendees.php (step 2),
+   and page-passes-review.php (step 3). The JS bundle assets/js/passes.js
+   dispatches on [data-passes-step] on the shell wrapper.
+
+   Reuses the .reg-* hero/facts tokens from style.css and adds passes-only
+   layout components below:
+     - .passes-shell        2-column page grid (main + sticky summary)
+     - .passes-stepper      connected progress pills
+     - .passes-card         content panels in the main column
+     - .passes-tier-list    single-column tier cards
+     - .passes-attendee     per-attendee form card (step 2)
+     - .passes-review-*     read-only review panels (step 3)
+     - .passes-summary      sticky right-rail order summary
+*/
+
+/* ========================================================================
+   Shell — 2-column page grid
+   ======================================================================== */
+
+.passes-shell {
+    max-width: 1280px;
+    margin: 32px auto 80px;
+    padding: 0 72px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 28px;
+    align-items: start;
+    overflow: visible;
+}
+
+@media (min-width: 768px) {
+    .passes-shell {
+        grid-template-columns: minmax(0, 1fr) 450px;
+    }
+}
+
+.passes-main { min-width: 0; }
+
+.passes-summary {
+    position: sticky;
+    top: 90px;
+    align-self: start;
+    height: fit-content;
+}
+
+/* ========================================================================
+   Stepper — connected pill progress indicator
+   ======================================================================== */
+
+.passes-stepper {
+    margin-bottom: 20px;
+}
+
+.passes-stepper__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    gap: 0;
+}
+
+.passes-stepper__item {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 600;
+    color: #8a93a3;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    position: relative;
+    padding: 4px 0;
+}
+
+/* Connector line that runs between pills. */
+.passes-stepper__item::after {
+    content: "";
+    flex: 1;
+    height: 2px;
+    background: #e2e5eb;
+    margin: 0 12px;
+    border-radius: 2px;
+}
+.passes-stepper__item:last-child::after { display: none; }
+
+.passes-stepper__num {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #f4f5f7;
+    color: #8a93a3;
+    border: 2px solid #e2e5eb;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.passes-stepper__label {
+    white-space: nowrap;
+}
+
+.passes-stepper__item--active {
+    color: var(--color-indigo);
+}
+.passes-stepper__item--active .passes-stepper__num {
+    background: var(--color-burnt-orange);
+    color: #fff;
+    border-color: var(--color-burnt-orange);
+    box-shadow: 0 0 0 4px rgba(231, 83, 52, 0.15);
+}
+
+.passes-stepper__item--done {
+    color: var(--color-indigo);
+}
+.passes-stepper__item--done .passes-stepper__num {
+    background: var(--color-indigo);
+    color: #fff;
+    border-color: var(--color-indigo);
+}
+.passes-stepper__item--done::after {
+    background: var(--color-indigo);
+}
+
+/* ========================================================================
+   Cards — the panels that hold each step's content
+   ======================================================================== */
+
+.passes-card {
+    background: #fff;
+    border: 1px solid #e5e8ee;
+    border-radius: 14px;
+    padding: 28px;
+    margin-bottom: 20px;
+}
+.passes-card:last-child { margin-bottom: 0; }
+
+.passes-card__title {
+    font-family: var(--font-display);
+    color: var(--color-indigo);
+    font-size: 24px;
+    font-weight: 500;
+    line-height: 1.2;
+    margin: 0 0 15px;
+}
+
+.passes-card__lede {
+    color: #5a6473;
+    font-size: 14px;
+    line-height: 1.5;
+    margin: 0 0 18px;
+}
+
+.passes-card__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+.passes-card__head .passes-card__title { margin: 0; }
+
+.passes-card__edit {
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    text-decoration: none;
+    color: var(--color-burnt-orange);
+    border: 1.5px solid var(--color-burnt-orange);
+    padding: 6px 14px;
+    border-radius: 9999px;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+.passes-card__edit:hover {
+    background: var(--color-burnt-orange);
+    color: #fff;
+}
+
+/* ========================================================================
+   Step 1 — tier list (single-column stacked cards)
+   ======================================================================== */
+
+.passes-tier-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+}
+
+.passes-tier {
+    display: flex;
+    align-items: stretch;
+    border: 1.5px solid #e5e8ee;
+    border-radius: 12px;
+    padding: 18px 22px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    background: #fff;
+    position: relative;
+}
+.passes-tier:hover {
+    border-color: rgba(231, 83, 52, 0.5);
+}
+
+.passes-tier__radio {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.passes-tier__body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.passes-tier__name {
+    font-family: var(--font-body);
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--color-indigo);
+    letter-spacing: 0.01em;
+}
+.passes-tier__desc {
+    font-size: 13px;
+    color: #5a6473;
+    line-height: 1.45;
+}
+
+.passes-tier__price {
+    align-self: center;
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 500;
+    color: var(--color-indigo);
+    margin-left: 24px;
+    white-space: nowrap;
+}
+
+.passes-tier__check {
+    align-self: center;
+    width: 22px;
+    height: 22px;
+    border: 2px solid #d3d8e1;
+    border-radius: 50%;
+    margin-left: 18px;
+    flex-shrink: 0;
+    position: relative;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.passes-tier--selected {
+    border-color: var(--color-burnt-orange);
+    background: linear-gradient(135deg, rgba(231, 83, 52, 0.04) 0%, rgba(231, 83, 52, 0.02) 100%);
+    box-shadow: 0 0 0 3px rgba(231, 83, 52, 0.12);
+}
+.passes-tier--selected .passes-tier__check {
+    background: var(--color-burnt-orange);
+    border-color: var(--color-burnt-orange);
+}
+.passes-tier--selected .passes-tier__check::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTY1ZDMzIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBvbHlsaW5lIHBvaW50cz0iMyA4LjUgNi41IDEyIDEzIDUiLz48L3N2Zz4=");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 14px;
+}
+
+.passes-loading {
+    color: #5a6473;
+    font-size: 14px;
+    padding: 24px;
+    text-align: center;
+    border: 1px dashed #e5e8ee;
+    border-radius: 10px;
+    background: #fafbfc;
+    list-style: none;
+}
+
+/* ========================================================================
+   Step 2 — attendee rows
+   ======================================================================== */
+
+#passes-attendees {
+    display: grid;
+    gap: 14px;
+    margin-bottom: 14px;
+}
+
+.passes-attendee {
+    border: 1px solid #e5e8ee;
+    border-radius: 12px;
+    padding: 20px 22px;
+    background: #fafbfc;
+}
+
+.passes-attendee[data-primary="1"] {
+    border-color: rgba(231, 83, 52, 0.35);
+    background: linear-gradient(180deg, #fff7f3 0%, #fafbfc 100%);
+}
+
+.passes-attendee__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+
+.passes-attendee__title {
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--color-indigo);
+    margin: 0;
+    letter-spacing: 0.01em;
+}
+
+.passes-attendee__remove {
+    background: transparent;
+    border: 0;
+    color: #5a6473;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 4px 10px;
+    border-radius: 6px;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+.passes-attendee__remove:hover {
+    background: rgba(231, 83, 52, 0.1);
+    color: var(--color-burnt-orange);
+}
+
+.passes-attendee__locked {
+    background: rgba(0, 0, 0, 0.04) !important;
+    color: #5a6473 !important;
+    cursor: not-allowed;
+}
+
+.passes-attendee .reg-fields { margin: 0; }
+
+.passes-add-btn {
+    width: 100%;
+    justify-content: center;
+}
+
+/* ========================================================================
+   Step 3 — review panels
+   ======================================================================== */
+
+.passes-review-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px 28px;
+    margin: 0;
+}
+.passes-review-meta > div { margin: 0; }
+.passes-review-meta dt {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #5a6473;
+    margin-bottom: 4px;
+    font-weight: 600;
+}
+.passes-review-meta dd {
+    margin: 0;
+    color: var(--color-indigo);
+    font-size: 17px;
+    font-weight: 500;
+    font-family: var(--font-display);
+}
+
+.passes-review-attendees {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+}
+.passes-review-attendee {
+    border: 1px solid #ececec;
+    border-radius: 10px;
+    padding: 14px 16px;
+    background: #fafbfc;
+}
+.passes-review-attendee__name {
+    margin: 0 0 4px;
+    font-family: var(--font-display);
+    font-weight: 500;
+    color: var(--color-indigo);
+    font-size: 16px;
+}
+.passes-review-attendee__meta {
+    margin: 0;
+    color: #5a6473;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* ========================================================================
+   Sticky summary aside
+   ======================================================================== */
+
+.passes-summary__sticky {
+    background: #fff;
+    border: 1px solid #e5e8ee;
+    border-radius: 14px;
+    padding: 22px;
+    box-shadow: 0 1px 2px rgba(15, 25, 45, 0.04);
+}
+
+/* ========================================================================
+   Connected right-rail panel — page-passes.php only
+   Your details (top) + Order Summary (bottom) share one outer border.
+   .passes-summary__sticky is preserved for the multi-step pages.
+   ======================================================================== */
+
+.passes-panel {
+    background: #fff;
+    border: 1px solid #e5e8ee;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 25, 45, 0.04);
+}
+
+.passes-panel__details {
+    padding: 1.5rem;
+}
+
+.passes-panel__divider {
+    height: 0.5px;
+    background: #e5e8ee;
+    margin: 0;
+}
+
+.passes-panel__summary {
+    padding: 1.5rem;
+}
+
+.passes-panel__title {
+    font-family: var(--font-display);
+    color: var(--color-indigo);
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.2;
+    margin: 0 0 6px;
+}
+
+.passes-panel__lede {
+    color: #5a6473;
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 0 0 16px;
+}
+
+.passes-summary__line--qty {
+    align-items: center;
+}
+
+.passes-summary__eyebrow {
+    font-family: var(--font-body);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--color-burnt-orange);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin: 0 0 14px;
+}
+
+.passes-summary__lines {
+    margin: 0 0 18px;
+    padding: 0 0 14px;
+    border-bottom: 1px solid #ececec;
+    display: grid;
+    gap: 10px;
+}
+
+.passes-summary__line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin: 0;
+}
+.passes-summary__line dt {
+    font-size: 12px;
+    color: #5a6473;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.passes-summary__line dd {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-indigo);
+    text-align: right;
+}
+
+.passes-summary__line--total {
+    border-top: 1px solid #ececec;
+    padding-top: 12px;
+    margin-top: 4px;
+}
+.passes-summary__line--total dt {
+    color: var(--color-indigo);
+    font-size: 13px;
+}
+.passes-summary__line--total dd {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 500;
+}
+
+.passes-summary__cta {
+    display: block;
+    width: 100%;
+    background: var(--color-burnt-orange);
+    color: #fff;
+    border: 0;
+    border-radius: 9999px;
+    padding: 14px 22px;
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    text-align: center;
+    transition: background 0.15s ease;
+}
+.passes-summary__cta:hover { background: #d4451f; }
+.passes-summary__cta:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    background: var(--color-burnt-orange);
+    pointer-events: none;
+}
+
+.passes-summary__back {
+    display: block;
+    margin-top: 10px;
+    text-align: center;
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 500;
+    color: #5a6473;
+    text-decoration: none;
+    padding: 6px;
+}
+.passes-summary__back:hover {
+    color: var(--color-indigo);
+    text-decoration: underline;
+}
+
+/* ========================================================================
+   Secondary button (Add another attendee)
+   ======================================================================== */
+
+.reg-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    color: var(--color-indigo);
+    border: 1.5px dashed #cdd2dc;
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 12px 18px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    line-height: 1;
+}
+.reg-btn-secondary:hover {
+    background: rgba(29, 60, 171, 0.05);
+    border-color: var(--color-indigo);
+    border-style: solid;
+}
+.reg-btn-secondary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ========================================================================
+   Status messages
+   ======================================================================== */
+
+.reg-status {
+    margin: 12px 0 0;
+    font-size: 13px;
+    color: #5a6473;
+    text-align: center;
+}
+.reg-status--success { color: #047857; }
+.reg-status--error   { color: #b91c1c; }
+
+/* ========================================================================
+   Responsive — stack the summary under the main panel on narrow viewports
+   ======================================================================== */
+
+@media (max-width: 768px) {
+    .passes-shell {
+        padding: 0 30px;
+    }
+    .passes-summary {
+        position: static;
+    }
+    .passes-stepper__item__label,
+    .passes-stepper__label {
+        display: inline;
+    }
+}
+
+@media (max-width: 640px) {
+    .passes-shell { margin-top: 24px; }
+    .passes-card { padding: 22px 18px; }
+    .passes-tier { padding: 16px; }
+    .passes-tier__price { font-size: 18px; margin-left: 14px; }
+    .passes-stepper__label { display: none; }
+    .passes-stepper__item::after { margin: 0 8px; }
+}
+
+/* ========================================================================
+   Public preview (logged-out view of /passes/) — informational cards
+   shown before sign-in. Mirrors the tier list shape but is read-only:
+   no radio, no selection, no Continue button. Distinct from .passes-tier
+   so the dynamic tier-picker styling stays focused on the live flow.
+   ======================================================================== */
+
+.passes-info-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.passes-info {
+    border: 1px solid #e5e8ee;
+    border-radius: 12px;
+    padding: 22px 24px;
+    background: #fff;
+}
+
+.passes-info__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0 0 10px;
+    flex-wrap: wrap;
+}
+
+.passes-info__name {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--color-indigo);
+    margin: 0;
+    line-height: 1.2;
+}
+
+.passes-info__price {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--color-burnt-orange, #c2410c);
+    margin: 0;
+    white-space: nowrap;
+}
+
+.passes-info__desc {
+    color: #5a6473;
+    font-size: 14px;
+    line-height: 1.5;
+    margin: 0 0 14px;
+}
+
+.passes-info__features {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.passes-info__features li {
+    position: relative;
+    padding-left: 22px;
+    color: #2f3a4a;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.passes-info__features li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 7px;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--color-burnt-orange, #c2410c);
+    border-right: 0;
+    border-top: 0;
+    transform: rotate(-45deg);
+    box-sizing: border-box;
+}
+
+/* Right rail variants when shown in public preview. The base
+   .passes-summary already gives us the sticky card; these tweak only
+   the elements that differ from the order-summary state. */
+.passes-summary__lede {
+    color: #5a6473;
+    font-size: 14px;
+    line-height: 1.5;
+    margin: 0 0 18px;
+}
+
+.passes-summary__cta--link {
+    display: block;
+    text-align: center;
+    text-decoration: none;
+}
+
+.passes-summary__alt {
+    margin: 14px 0 0;
+    font-size: 13px;
+    text-align: center;
+}
+
+.passes-summary__alt a {
+    color: #5a6473;
+    text-decoration: underline;
+}
+
+.passes-summary__alt a:hover {
+    color: var(--color-indigo);
+}
+
+@media (max-width: 640px) {
+    .passes-info { padding: 18px 18px; }
+    .passes-info__name { font-size: 18px; }
+    .passes-info__price { font-size: 18px; }
+}
+
+/* ---------------------------------------------------------------------
+   Stripe microsite additions (single-page passes form)
+   --------------------------------------------------------------------- */
+
+.passes-banner {
+    max-width: 1280px;
+    margin: 24px auto 0;
+    padding: 14px 22px;
+    border-radius: 8px;
+    font-size: 14.5px;
+}
+.passes-banner--warn {
+    background: #fff7ed;
+    color: #9a3412;
+    border: 1px solid #fed7aa;
+}
+
+.passes-qty {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: fit-content;
+}
+.passes-qty__label {
+    font-size: 13px;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.passes-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+.passes-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.passes-form label > span {
+    font-size: 13px;
+    color: #475569;
+}
+.passes-form input {
+    padding: 12px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 15px;
+}
+.passes-form input:focus {
+    outline: 2px solid #0ea5e9;
+    outline-offset: -1px;
+    border-color: transparent;
+}
+.passes-form__full {
+    grid-column: 1 / -1;
+}
+
+.passes-summary__note {
+    margin-top: 12px;
+    font-size: 12.5px;
+    color: #64748b;
+    text-align: center;
+}
+
+@media (max-width: 640px) {
+    .passes-form { grid-template-columns: 1fr; }
+}
+
+/* ============================================================
+   Passes page UI updates — June 2026
+   ============================================================ */
+
+/* Tier card: name + price on one row */
+.passes-tier__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+/* USD suffix next to price */
+.passes-tier__currency {
+    font-size: 12px;
+    font-weight: 400;
+    color: #8a93a3;
+    font-family: var(--font-body);
+    margin-left: 3px;
+    vertical-align: middle;
+}
+
+/* Unselected tier border — thinner, neutral */
+.passes-tier {
+    border: 0.5px solid #e5e8ee;
+}
+
+/* Selected tier — burnt orange outline */
+.passes-tier--selected {
+    border: 2px solid #e65d33;
+    background: linear-gradient(135deg, rgba(230, 93, 51, 0.04) 0%, rgba(230, 93, 51, 0.02) 100%);
+    box-shadow: 0 0 0 3px rgba(230, 93, 51, 0.12);
+}
+
+/* Perk list with orange checkmarks */
+.passes-tier__features {
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.passes-tier__features li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #2f3a4a;
+    line-height: 1.4;
+}
+.passes-tier__features li::before {
+    content: "";
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTY1ZDMzIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBvbHlsaW5lIHBvaW50cz0iMyA4LjUgNi41IDEyIDEzIDUiLz48L3N2Zz4=");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 14px;
+}
+
+/* +/- Quantity stepper */
+.passes-qty-stepper {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    border: 0.5px solid #cbd5e1;
+    border-radius: 6px;
+    overflow: hidden;
+}
+.passes-qty-stepper__btn {
+    background: #f8fafc;
+    border: 0;
+    color: var(--color-indigo);
+    font-size: 14px;
+    width: 28px;
+    height: 26px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.12s ease, color 0.12s ease;
+    line-height: 1;
+    user-select: none;
+    flex-shrink: 0;
+}
+.passes-qty-stepper__btn:hover:not(:disabled) {
+    background: #f1f4f8;
+    color: var(--color-burnt-orange);
+}
+.passes-qty-stepper__btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+.passes-qty-stepper__val {
+    width: 40px;
+    height: 26px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-indigo);
+    font-family: var(--font-body);
+    border: 0;
+    border-left: 0.5px solid #cbd5e1;
+    border-right: 0.5px solid #cbd5e1;
+    background: #fff;
+    padding: 0;
+    appearance: none;
+    -moz-appearance: textfield;
+    outline: none;
+}
+.passes-qty-stepper__val::-webkit-outer-spin-button,
+.passes-qty-stepper__val::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* Placeholder text — muted gray */
+.passes-form input::placeholder {
+    color: rgba(0, 0, 0, 0.35);
+}
+
+/* Orange focus ring on form inputs */
+.passes-form input:focus {
+    outline: none;
+    border-color: #e65d33;
+    box-shadow: 0 0 0 3px rgba(230, 93, 51, 0.12);
+    background: rgba(230, 93, 51, 0.04);
+}
+
+/* ============================================================
+   Form validation — required field markers + inline errors
+   ============================================================ */
+
+/* Red asterisk next to required field labels */
+.passes-required {
+    color: #dc2626;
+    font-weight: 700;
+    margin-left: 1px;
+}
+
+/* Inline error message beneath a field (hidden by default) */
+.passes-field-error {
+    display: none;
+    font-size: 12px;
+    color: #dc2626;
+    margin-top: 4px;
+    line-height: 1.4;
+}
+.passes-field-error--visible {
+    display: block;
+}
+
+/* Red border on an invalid input */
+.passes-input--error {
+    border-color: #dc2626 !important;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1) !important;
+    background: #fff5f5 !important;
+}
+
+/* CTA wrapper — captures clicks on the disabled button area */
+.passes-cta-wrap {
+    position: relative;
+}
+.passes-cta-wrap--disabled {
+    cursor: not-allowed;
+}
+
+/* =========================================================================
+   Promo code — integrated section above the CTA, matching summary typography
+   ========================================================================= */
+
+.passes-promo {
+    margin: 0 0 18px;
+    padding: 0;
+}
+
+.passes-promo__toggle {
+    cursor: pointer;
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-indigo);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    list-style: none;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.passes-promo__toggle::-webkit-details-marker { display: none; }
+.passes-promo__toggle::marker { content: ''; }
+.passes-promo__toggle::after {
+    content: '+';
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--color-burnt-orange);
+    line-height: 1;
+    transition: transform 0.15s;
+}
+.passes-promo[open] .passes-promo__toggle::after {
+    content: '−';
+}
+.passes-promo__toggle:hover { color: var(--color-burnt-orange); }
+
+.passes-promo__body {
+    margin-top: 12px;
+}
+
+.passes-promo__input-row {
+    display: flex;
+    gap: 8px;
+}
+.passes-promo__input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-indigo);
+    background: #fff;
+    border: 1px solid #e0e3e9;
+    border-radius: 6px;
+    transition: border-color 0.12s, box-shadow 0.12s;
+}
+.passes-promo__input::placeholder {
+    color: #9aa1ac;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: none;
+}
+.passes-promo__input:focus {
+    outline: none;
+    border-color: var(--color-burnt-orange);
+    box-shadow: 0 0 0 3px rgba(230, 93, 51, 0.12);
+}
+.passes-promo__apply {
+    flex-shrink: 0;
+    padding: 0 18px;
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-indigo);
+    background: transparent;
+    border: 1px solid var(--color-indigo);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+.passes-promo__apply:hover {
+    background: var(--color-indigo);
+    color: #fff;
+}
+.passes-promo__apply:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    background: transparent;
+    color: var(--color-indigo);
+}
+
+.passes-promo__status {
+    margin: 8px 0 0;
+    font-size: 12px;
+    font-family: var(--font-body);
+    color: #5a6473;
+    line-height: 1.4;
+    min-height: 1.4em;
+}
+.passes-promo__status[data-kind="ok"]    { color: #15803d; }
+.passes-promo__status[data-kind="error"] { color: #c0392b; }
+
+.passes-promo__remove {
+    margin: 4px 0 0;
+    padding: 0;
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 500;
+    color: #5a6473;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+.passes-promo__remove:hover { color: var(--color-burnt-orange); }
+
+/* Subtotal + discount lines (hidden until a discount applies) */
+.passes-summary__line--subtotal dd,
+.passes-summary__line--discount dd {
+    font-variant-numeric: tabular-nums;
+}
+.passes-summary__line--discount dt {
+    color: #15803d;
+}
+.passes-summary__line--discount dd {
+    color: #15803d;
+}
